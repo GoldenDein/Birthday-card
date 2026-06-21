@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birthday Card Creator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #D4A847;
+    --gold-light: #F0C86A;
+    --deep: #1A0A2E;
+    --blush: #F7C5C0;
+    --rose: #E8748A;
+    --cream: #FDF8F0;
+    --text-dark: #2C1A3A;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--deep);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 30%, rgba(212,168,71,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 70%, rgba(232,116,138,0.12) 0%, transparent 50%),
+      var(--deep);
+    z-index: 0;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--d) ease-in-out infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.1; }
+    50% { opacity: 0.9; }
+  }
+
+  .app-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    color: var(--gold);
+    text-align: center;
+    letter-spacing: 0.02em;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 4px;
+  }
+
+  .app-sub {
+    color: rgba(255,255,255,0.4);
+    font-size: 0.82rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 32px;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 1100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 760px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  /* ── EDITOR PANEL ── */
+  .editor {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(212,168,71,0.2);
+    border-radius: 20px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    backdrop-filter: blur(12px);
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  /* Photo upload */
+  .photo-upload-area {
+    border: 2px dashed rgba(212,168,71,0.35);
+    border-radius: 14px;
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    background: rgba(212,168,71,0.03);
+  }
+
+  .photo-upload-area:hover {
+    border-color: var(--gold);
+    background: rgba(212,168,71,0.07);
+  }
+
+  .photo-upload-area.has-photo {
+    border-style: solid;
+    border-color: var(--gold);
+    padding: 0;
+    height: 200px;
+  }
+
+  .photo-upload-area img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
+    display: block;
+  }
+
+  .upload-icon {
+    font-size: 2.4rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .upload-hint {
+    color: rgba(255,255,255,0.45);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .upload-hint span {
+    color: var(--gold-light);
+    font-weight: 500;
+  }
+
+  #fileInput { display: none; }
+
+  /* Name input */
+  .input-field {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.25s;
+  }
+
+  .input-field:focus {
+    border-color: var(--gold);
+  }
+
+  .input-field::placeholder { color: rgba(255,255,255,0.25); }
+
+  textarea.input-field {
+    resize: vertical;
+    min-height: 110px;
+    line-height: 1.6;
+  }
+
+  /* Theme picker */
+  .theme-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .theme-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    cursor: pointer;
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.6);
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    letter-spacing: 0.04em;
+  }
+
+  .theme-btn:hover, .theme-btn.active {
+    border-color: var(--gold);
+    color: var(--gold-light);
+    background: rgba(212,168,71,0.1);
+  }
+
+  .theme-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  /* Generate button */
+  .btn-generate {
+    background: linear-gradient(135deg, var(--gold), var(--rose));
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: opacity 0.2s, transform 0.15s;
+    width: 100%;
+  }
+
+  .btn-generate:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-generate:active { transform: translateY(0); }
+
+  /* ── CARD PREVIEW ── */
+  .preview-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .preview-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    text-align: center;
+  }
+
+  .card-wrap {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    aspect-ratio: 9/14;
+    max-height: 620px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,168,71,0.3);
+  }
+
+  /* THE ACTUAL CARD */
+  #card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* THEME: GOLDEN NIGHT (default) */
+  #card.theme-golden {
+    background: linear-gradient(160deg, #0D0620 0%, #1A0A2E 40%, #0A1020 100%);
+  }
+
+  #card.theme-golden .card-bg-deco {
+    background:
+      radial-gradient(ellipse 80% 40% at 50% 0%, rgba(212,168,71,0.3) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 60% at 100% 100%, rgba(232,116,138,0.15) 0%, transparent 60%);
+  }
+
+  /* THEME: ROSE BLOOM */
+  #card.theme-rose {
+    background: linear-gradient(160deg, #1a0010 0%, #2d0a1a 50%, #0a0a1a 100%);
+  }
+
+  #card.theme-rose .card-bg-deco {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(232,116,138,0.4) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 0% 100%, rgba(180,80,150,0.2) 0%, transparent 60%);
+  }
+
+  /* THEME: OCEAN DEEP */
+  #card.theme-ocean {
+    background: linear-gradient(160deg, #020d1a 0%, #061830 50%, #040c20 100%);
+  }
+
+  #card.theme-ocean .card-bg-deco {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(40,160,230,0.3) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 100% 80%, rgba(80,220,180,0.15) 0%, transparent 60%);
+  }
+
+  /* THEME: FOREST */
+  #card.theme-forest {
+    background: linear-gradient(160deg, #030f08 0%, #071a0c 50%, #050e08 100%);
+  }
+
+  #card.theme-forest .card-bg-deco {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(80,180,100,0.3) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 0% 100%, rgba(200,160,40,0.15) 0%, transparent 60%);
+  }
+
+  .card-bg-deco {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  /* Confetti dots */
+  .card-confetti {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .confetti-dot {
+    position: absolute;
+    border-radius: 50%;
+    animation: floatDot var(--fd) ease-in-out infinite;
+    opacity: 0;
+  }
+
+  @keyframes floatDot {
+    0% { opacity: 0; transform: translateY(0) rotate(0); }
+    20% { opacity: 0.7; }
+    80% { opacity: 0.5; }
+    100% { opacity: 0; transform: translateY(-60px) rotate(360deg); }
+  }
+
+  .card-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    padding: 28px 20px 16px;
+    width: 100%;
+  }
+
+  .card-top-text {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.2rem, 4vw, 1.6rem);
+    letter-spacing: 0.04em;
+    color: #fff;
+    margin-bottom: 10px;
+    text-align: center;
+    text-shadow: 0 0 30px rgba(212,168,71,0.5), 0 2px 12px rgba(0,0,0,0.5);
+    line-height: 1.2;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+
+  /* Balloons */
+  .card-balloons {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .balloon {
+    position: absolute;
+    bottom: -80px;
+    animation: floatUp var(--dur) ease-in-out infinite;
+    animation-delay: var(--delay);
+    opacity: 0;
+  }
+
+  .balloon svg {
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+  }
+
+  .balloon::after {
+    content: '';
+    display: block;
+    width: 1px;
+    height: var(--string);
+    background: rgba(255,255,255,0.3);
+    margin: 0 auto;
+  }
+
+  @keyframes floatUp {
+    0%   { opacity: 0; transform: translateY(0) translateX(0) rotate(0deg); }
+    10%  { opacity: 0.85; }
+    50%  { transform: translateY(calc(var(--rise) * -0.5)) translateX(var(--sway)) rotate(4deg); }
+    90%  { opacity: 0.6; }
+    100% { opacity: 0; transform: translateY(var(--rise)) translateX(calc(var(--sway) * -0.5)) rotate(-4deg); }
+  }
+
+  /* Photo frame on card */
+  .card-photo-frame {
+    width: clamp(260px, 74%, 320px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid rgba(212,168,71,0.7);
+    box-shadow: 0 0 0 6px rgba(212,168,71,0.1), 0 8px 30px rgba(0,0,0,0.5);
+    background: rgba(255,255,255,0.06);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 6px;
+    position: relative;
+  }
+
+  .card-photo-frame::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(212,168,71,0.3);
+  }
+
+  .card-photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  .card-photo-placeholder {
+    font-size: 4.5rem;
+    opacity: 0.3;
+  }
+
+  /* Name */
+  .card-name {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    color: #fff;
+    text-align: center;
+    line-height: 1.15;
+    margin-bottom: 4px;
+    text-shadow: 0 2px 20px rgba(212,168,71,0.4);
+  }
+
+  .card-happy-bday {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(0.8rem, 2.2vw, 0.95rem);
+    color: var(--gold-light);
+    letter-spacing: 0.1em;
+    margin-bottom: 14px;
+    text-align: center;
+    text-shadow: 0 0 16px rgba(212,168,71,0.5);
+    opacity: 0.9;
+  }
+
+  /* Divider */
+  .card-divider {
+    width: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212,168,71,0.6), transparent);
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+
+  /* Message */
+  .card-message {
+    font-size: clamp(0.65rem, 1.8vw, 0.78rem);
+    color: rgba(255,255,255,0.75);
+    text-align: center;
+    line-height: 1.7;
+    font-style: italic;
+    flex: 1;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 8;
+    -webkit-box-orient: vertical;
+    padding: 0 4px;
+  }
+
+  .card-footer {
+    margin-top: 12px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-emoji-row {
+    display: flex;
+    gap: 6px;
+    font-size: 1.1rem;
+  }
+
+  .card-from {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+  }
+
+  /* ── SHARE BUTTONS ── */
+  .share-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn-share {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 11px 18px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.75);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-share:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.3);
+    color: white;
+    transform: translateY(-1px);
+  }
+
+  .btn-share.whatsapp { border-color: rgba(37,211,102,0.4); }
+  .btn-share.whatsapp:hover { border-color: #25D366; background: rgba(37,211,102,0.12); color: #25D366; }
+
+  .btn-share.download { border-color: rgba(212,168,71,0.4); }
+  .btn-share.download:hover { border-color: var(--gold); background: rgba(212,168,71,0.12); color: var(--gold); }
+
+  .btn-share.copy:hover { border-color: rgba(200,150,255,0.5); color: #c897ff; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(30,15,50,0.95);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    z-index: 999;
+    transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Emoji confetti burst on generate */
+  @keyframes burst {
+    0% { opacity: 1; transform: translate(0,0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.3); }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<h1 class="app-title">✨ Birthday Card Studio</h1>
+<p class="app-sub">Create &amp; Share Personalised Cards</p>
+
+<div class="workspace">
+
+  <!-- EDITOR -->
+  <div class="editor">
+
+    <!-- Photo Upload -->
+    <div>
+      <p class="section-label">📸 Celebrant's Photo</p>
+      <div class="photo-upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+        <span class="upload-icon">🎂</span>
+        <p class="upload-hint"><span>Tap to upload photo</span><br>JPG, PNG or GIF</p>
+      </div>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+
+    <!-- Name -->
+    <div>
+      <p class="section-label">🎉 Celebrant's Name</p>
+      <input type="text" id="nameInput" class="input-field" placeholder="e.g. Amara, David, Fatima…" maxlength="30">
+    </div>
+
+    <!-- Message -->
+    <div>
+      <p class="section-label">💬 Birthday Message</p>
+      <textarea id="msgInput" class="input-field">We thank God for your life and celebrate you today. May the Lord bless you abundantly, grant you good health, peace, joy, and supernatural open doors.
+
+Thank you for being a valued member of Hospitality Unit WCIM. Have a wonderful and blessed birthday celebration! 🎈🎈🎈</textarea>
+    </div>
+
+    <!-- Theme -->
+    <div>
+      <p class="section-label">🎨 Card Theme</p>
+      <div class="theme-row">
+        <button class="theme-btn active" data-theme="golden" onclick="setTheme(this)">
+          <span class="theme-dot" style="background:linear-gradient(135deg,#D4A847,#E8748A)"></span> Golden Night
+        </button>
+        <button class="theme-btn" data-theme="rose" onclick="setTheme(this)">
+          <span class="theme-dot" style="background:linear-gradient(135deg,#E8748A,#9B2A5A)"></span> Rose Bloom
+        </button>
+        <button class="theme-btn" data-theme="ocean" onclick="setTheme(this)">
+          <span class="theme-dot" style="background:linear-gradient(135deg,#28A0E6,#50DCC0)"></span> Ocean Deep
+        </button>
+        <button class="theme-btn" data-theme="forest" onclick="setTheme(this)">
+          <span class="theme-dot" style="background:linear-gradient(135deg,#50B464,#C8A028)"></span> Emerald
+        </button>
+      </div>
+    </div>
+
+    <button class="btn-generate" onclick="updateCard()">✨ Update Card Preview</button>
+  </div>
+
+  <!-- PREVIEW + SHARE -->
+  <div class="preview-panel">
+    <p class="preview-label">Live Preview</p>
+
+    <div class="card-wrap">
+      <div id="card" class="theme-golden">
+        <div class="card-bg-deco"></div>
+        <div class="card-confetti" id="cardConfetti"></div>
+        <div class="card-balloons" id="cardBalloons"></div>
+        <div class="card-inner">
+          <p class="card-top-text">🎂 Happy Birthday! 🎂</p>
+          <div class="card-photo-frame" id="cardPhotoFrame">
+            <span class="card-photo-placeholder">🎂</span>
+          </div>
+          <h2 class="card-name" id="cardName">Your Name Here</h2>
+          <p class="card-happy-bday">🎊 Celebrating You 🎊</p>
+          <div class="card-divider"></div>
+          <p class="card-message" id="cardMessage">We thank God for your life and celebrate you today. May the Lord bless you abundantly, grant you good health, peace, joy, and supernatural open doors. Thank you for being a valued member of Hospitality Unit WCIM. Have a wonderful and blessed birthday celebration! 🎈🎈🎈</p>
+          <div class="card-footer">
+            <div class="card-emoji-row">🎈🎁🥂🌟🎊</div>
+            <p class="card-from">with love 💛</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share Buttons -->
+    <div class="share-row">
+      <button class="btn-share whatsapp" onclick="shareWhatsApp()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        WhatsApp
+      </button>
+      <button class="btn-share download" onclick="downloadCard()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Save Image
+      </button>
+      <button class="btn-share copy" onclick="copyLink()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy Link
+      </button>
+    </div>
+
+    <p style="text-align:center;font-size:0.72rem;color:rgba(255,255,255,0.25);line-height:1.5">
+      💡 Save the card as an image then share directly<br>on WhatsApp, Telegram, Instagram or any app
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Share Modal -->
+<div id="shareModal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.85);align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px;">
+  <div style="background:#1A0A2E;border:1px solid rgba(212,168,71,0.4);border-radius:20px;padding:24px;max-width:380px;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;">
+    <p style="font-family:'Playfair Display',serif;color:#D4A847;font-size:1.1rem;text-align:center;">Your Card is Ready! 🎉</p>
+    <img id="modalCardImg" style="width:100%;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.5);" alt="Birthday Card">
+    <p id="modalInstructions" style="color:rgba(255,255,255,0.65);font-size:0.8rem;text-align:center;line-height:1.6;"></p>
+    <div style="display:flex;gap:10px;width:100%;flex-wrap:wrap;justify-content:center;">
+      <button id="modalDownloadBtn" style="flex:1;min-width:120px;padding:11px 16px;border-radius:10px;border:1.5px solid rgba(212,168,71,0.5);background:rgba(212,168,71,0.12);color:#F0C86A;font-family:'DM Sans',sans-serif;font-size:0.85rem;cursor:pointer;">⬇ Save Image</button>
+      <button id="modalWhatsAppBtn" style="flex:1;min-width:120px;padding:11px 16px;border-radius:10px;border:1.5px solid rgba(37,211,102,0.5);background:rgba(37,211,102,0.1);color:#25D366;font-family:'DM Sans',sans-serif;font-size:0.85rem;cursor:pointer;">💬 Open WhatsApp</button>
+    </div>
+    <button onclick="closeModal()" style="background:transparent;border:none;color:rgba(255,255,255,0.35);font-family:'DM Sans',sans-serif;font-size:0.8rem;cursor:pointer;margin-top:4px;">✕ Close</button>
+  </div>
+</div>
+
+<script>
+  // ── STARFIELD ──
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random() * 2 + 0.5;
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s`;
+    starsEl.appendChild(s);
+  }
+
+  // ── CARD CONFETTI DOTS ──
+  const confettiColors = ['#D4A847','#E8748A','#A0C4FF','#B8F0B8','#FFD6E0','#fff'];
+  const confEl = document.getElementById('cardConfetti');
+  for (let i = 0; i < 18; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti-dot';
+    const sz = Math.random() * 5 + 2;
+    d.style.cssText = `width:${sz}px;height:${sz}px;background:${confettiColors[Math.floor(Math.random()*confettiColors.length)]};top:${70+Math.random()*30}%;left:${Math.random()*100}%;--fd:${3+Math.random()*4}s;animation-delay:${Math.random()*5}s`;
+    confEl.appendChild(d);
+  }
+
+  // ── BALLOONS ──
+  const balloonColors = [
+    '#FF6B6B','#FF9F43','#FECA57','#48DBFB','#FF9FF3',
+    '#54A0FF','#5F27CD','#00D2D3','#1DD1A1','#FF6B81','#C8D6E5'
+  ];
+  const balloonEl = document.getElementById('cardBalloons');
+  const balloonCount = 14;
+  for (let i = 0; i < balloonCount; i++) {
+    const color = balloonColors[Math.floor(Math.random() * balloonColors.length)];
+    const size  = 18 + Math.random() * 16;
+    const left  = 3 + Math.random() * 94;
+    const dur   = 6 + Math.random() * 8;
+    const delay = Math.random() * 10;
+    const rise  = -(320 + Math.random() * 300);
+    const sway  = (Math.random() - 0.5) * 40;
+    const stringH = 14 + Math.random() * 10;
+
+    const b = document.createElement('div');
+    b.className = 'balloon';
+    b.style.cssText = `left:${left}%;--dur:${dur}s;--delay:${delay}s;--rise:${rise}px;--sway:${sway}px;--string:${stringH}px`;
+    b.innerHTML = `<svg width="${size}" height="${size * 1.25}" viewBox="0 0 40 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="20" cy="20" rx="18" ry="20" fill="${color}" opacity="0.88"/>
+      <ellipse cx="14" cy="13" rx="5" ry="4" fill="white" opacity="0.25"/>
+      <path d="M20 40 Q22 44 20 48 Q18 44 20 40Z" fill="${color}" opacity="0.7"/>
+    </svg>`;
+    balloonEl.appendChild(b);
+  }
+  let uploadedImageDataURL = null;
+  let uploadedImageEl = null;
+  let currentTheme = 'golden';
+  let lastCanvasDataURL = null;
+
+  // ── THEME CONFIG ──
+  const THEMES = {
+    golden: {
+      bg1: '#0D0620', bg2: '#1A0A2E', bg3: '#0A1020',
+      glow1: 'rgba(212,168,71,0.35)', glow2: 'rgba(232,116,138,0.18)',
+      accent: '#D4A847', accentLight: '#F0C86A', divider: 'rgba(212,168,71,0.6)'
+    },
+    rose: {
+      bg1: '#1a0010', bg2: '#2d0a1a', bg3: '#0a0a1a',
+      glow1: 'rgba(232,116,138,0.45)', glow2: 'rgba(180,80,150,0.25)',
+      accent: '#E8748A', accentLight: '#F5A0B0', divider: 'rgba(232,116,138,0.6)'
+    },
+    ocean: {
+      bg1: '#020d1a', bg2: '#061830', bg3: '#040c20',
+      glow1: 'rgba(40,160,230,0.35)', glow2: 'rgba(80,220,180,0.2)',
+      accent: '#28A0E6', accentLight: '#70C8F0', divider: 'rgba(40,160,230,0.6)'
+    },
+    forest: {
+      bg1: '#030f08', bg2: '#071a0c', bg3: '#050e08',
+      glow1: 'rgba(80,180,100,0.35)', glow2: 'rgba(200,160,40,0.2)',
+      accent: '#50B464', accentLight: '#90D4A0', divider: 'rgba(80,180,100,0.6)'
+    }
+  };
+
+  // ── FILE UPLOAD ──
+  document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      uploadedImageDataURL = ev.target.result;
+      const img = new Image();
+      img.onload = () => {
+        uploadedImageEl = img;
+        const area = document.getElementById('uploadArea');
+        area.innerHTML = `<img src="${uploadedImageDataURL}" alt="Celebrant">`;
+        area.classList.add('has-photo');
+        updateCard();
+      };
+      img.src = uploadedImageDataURL;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // ── THEME ──
+  function setTheme(btn) {
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTheme = btn.dataset.theme;
+    const card = document.getElementById('card');
+    card.className = `theme-${currentTheme}`;
+    const themeAccents = {golden:'#D4A847', rose:'#E8748A', ocean:'#28A0E6', forest:'#50B464'};
+    document.getElementById('cardPhotoFrame').style.borderColor = themeAccents[currentTheme] || '#D4A847';
+  }
+
+  // ── UPDATE CARD (DOM preview) ──
+  function updateCard() {
+    const name = document.getElementById('nameInput').value.trim() || 'Your Name Here';
+    const msg = document.getElementById('msgInput').value.trim() || 'We thank God for your life and celebrate you today. May the Lord bless you abundantly, grant you good health, peace, joy, and supernatural open doors. Thank you for being a valued member of Hospitality Unit WCIM. Have a wonderful and blessed birthday celebration! 🎈🎈🎈';
+    document.getElementById('cardName').textContent = name;
+    document.getElementById('cardMessage').textContent = msg;
+    const frame = document.getElementById('cardPhotoFrame');
+    if (uploadedImageDataURL) {
+      frame.innerHTML = `<img src="${uploadedImageDataURL}" alt="${name}">`;
+    } else {
+      frame.innerHTML = `<span class="card-photo-placeholder">🎂</span>`;
+    }
+    showToast('Card updated! ✨');
+  }
+
+  // ── CANVAS CARD RENDERER ──
+  async function renderCardToCanvas() {
+    const W = 630, H = 980;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const t = THEMES[currentTheme] || THEMES.golden;
+    const name = document.getElementById('nameInput').value.trim() || 'Your Name Here';
+    const msg = document.getElementById('msgInput').value.trim() || 'Wishing you a wonderful birthday!';
+
+    // ── Background gradient ──
+    const bgGrad = ctx.createLinearGradient(0, 0, W * 0.6, H);
+    bgGrad.addColorStop(0, t.bg1);
+    bgGrad.addColorStop(0.5, t.bg2);
+    bgGrad.addColorStop(1, t.bg3);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // ── Top glow ──
+    const topGlow = ctx.createRadialGradient(W/2, 0, 0, W/2, 0, W * 0.9);
+    topGlow.addColorStop(0, t.glow1);
+    topGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    // ── Bottom glow ──
+    const btGlow = ctx.createRadialGradient(W, H, 0, W, H, W * 0.7);
+    btGlow.addColorStop(0, t.glow2);
+    btGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = btGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    // ── Balloons scattered across card ──
+    const bColors = ['#FF6B6B','#FF9F43','#FECA57','#48DBFB','#FF9FF3','#54A0FF','#5F27CD','#00D2D3','#1DD1A1','#FF6B81'];
+    const balloonPositions = [
+      {x:0.07,y:0.15},{x:0.88,y:0.10},{x:0.12,y:0.55},{x:0.85,y:0.48},
+      {x:0.05,y:0.80},{x:0.90,y:0.75},{x:0.18,y:0.32},{x:0.80,y:0.28},
+      {x:0.10,y:0.92},{x:0.88,y:0.90},{x:0.50,y:0.06},{x:0.03,y:0.42}
+    ];
+    balloonPositions.forEach((pos, i) => {
+      const color = bColors[i % bColors.length];
+      const bw = 28 + (i % 3) * 8;
+      const bh = bw * 1.25;
+      const bx = pos.x * W;
+      const by = pos.y * H;
+      ctx.save();
+      ctx.globalAlpha = 0.55 + (i % 3) * 0.1;
+      // balloon body
+      ctx.beginPath();
+      ctx.ellipse(bx, by, bw/2, bh/2.2, 0, 0, Math.PI*2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      // shine
+      ctx.beginPath();
+      ctx.ellipse(bx - bw*0.12, by - bh*0.15, bw*0.12, bh*0.1, -0.3, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fill();
+      // knot
+      ctx.beginPath();
+      ctx.arc(bx, by + bh/2.2, 3, 0, Math.PI*2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      // string
+      ctx.beginPath();
+      ctx.moveTo(bx, by + bh/2.2 + 3);
+      ctx.lineTo(bx + (i%2===0?4:-4), by + bh/2.2 + 22);
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // ── Subtle stars ──
+    for (let i = 0; i < 60; i++) {
+      const x = Math.random() * W, y = Math.random() * H;
+      const r = Math.random() * 1.5 + 0.3;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.5 + 0.1})`;
+      ctx.fill();
+    }
+
+    // ── Decorative top banner ──
+    const bannerGrad = ctx.createLinearGradient(0, 0, W, 70);
+    bannerGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    bannerGrad.addColorStop(0.5, `${t.accent}22`);
+    bannerGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bannerGrad;
+    ctx.fillRect(0, 0, W, 70);
+
+    // ── "Happy Birthday!" top text (big, bold) ──
+    ctx.save();
+    ctx.font = 'bold italic 52px "Playfair Display", Georgia, serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = `rgba(212,168,71,0.6)`;
+    ctx.shadowBlur = 28;
+    ctx.fillText('🎂  Happy Birthday!  🎂', W/2, 62);
+    ctx.restore();
+
+    // ── Photo circle (~1/4 of card height = 245px diameter) ──
+    const photoSize = 368;
+    const photoX = W/2, photoY = 100 + photoSize/2;
+    // Outer ring glow
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(photoX, photoY, photoSize/2 + 22, 0, Math.PI*2);
+    ctx.strokeStyle = `${t.accent}33`;
+    ctx.lineWidth = 20;
+    ctx.stroke();
+    ctx.restore();
+    // Circle clip
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(photoX, photoY, photoSize/2, 0, Math.PI*2);
+    ctx.clip();
+    if (uploadedImageEl) {
+      const src = uploadedImageEl;
+      const s = Math.min(src.naturalWidth, src.naturalHeight);
+      const sx = (src.naturalWidth - s) / 2;
+      const sy = 0; // anchor to top so face/head is never cropped
+      ctx.drawImage(src, sx, sy, s, s, photoX - photoSize/2, photoY - photoSize/2, photoSize, photoSize);
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fill();
+      ctx.font = '130px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎂', photoX, photoY);
+    }
+    ctx.restore();
+    // Circle border
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(photoX, photoY, photoSize/2, 0, Math.PI*2);
+    ctx.strokeStyle = t.accent;
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // ── Name ──
+    const nameY = photoY + photoSize/2 + 44;
+    ctx.save();
+    ctx.shadowColor = `${t.accent}66`;
+    ctx.shadowBlur = 24;
+    ctx.font = 'bold 54px "Playfair Display", Georgia, serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    // Scale down if name is long
+    const nameWidth = ctx.measureText(name).width;
+    if (nameWidth > W - 60) {
+      ctx.font = `bold ${Math.floor(54 * (W-60) / nameWidth)}px "Playfair Display", Georgia, serif`;
+    }
+    ctx.fillText(name, W/2, nameY);
+    ctx.restore();
+
+    // ── "Celebrating You" (small, gold italic) ──
+    ctx.save();
+    ctx.font = 'italic 28px "Playfair Display", Georgia, serif';
+    ctx.fillStyle = t.accentLight;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = `${t.accent}88`;
+    ctx.shadowBlur = 14;
+    ctx.fillText('🎊  Celebrating You  🎊', W/2, nameY + 42);
+    ctx.restore();
+
+    // ── Divider ──
+    const divY = nameY + 68;
+    const divGrad = ctx.createLinearGradient(W*0.15, divY, W*0.85, divY);
+    divGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    divGrad.addColorStop(0.5, t.divider);
+    divGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.strokeStyle = divGrad;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W*0.15, divY);
+    ctx.lineTo(W*0.85, divY);
+    ctx.stroke();
+
+    // ── Message text (word-wrapped) ──
+    ctx.save();
+    ctx.font = 'italic 22px "DM Sans", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const lines = wrapText(ctx, msg, W - 80);
+    const lineH = 34;
+    const msgStartY = divY + 22;
+    const maxLines = 8;
+    lines.slice(0, maxLines).forEach((line, i) => {
+      ctx.fillText(line, W/2, msgStartY + i * lineH);
+    });
+    ctx.restore();
+
+    // ── Footer emoji row ──
+    const footerY = H - 80;
+    ctx.save();
+    ctx.font = '34px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎈  🎁  🥂  🌟  🎊', W/2, footerY);
+    ctx.restore();
+
+    // ── "with love" ──
+    ctx.save();
+    ctx.font = '500 18px "DM Sans", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.textAlign = 'center';
+    ctx.letterSpacing = '0.2em';
+    ctx.fillText('with love  💛', W/2, footerY + 36);
+    ctx.restore();
+
+    return canvas;
+  }
+
+  // ── Word wrap helper ──
+  function wrapText(ctx, text, maxWidth) {
+    const words = text.split(' ');
+    const lines = [];
+    let current = '';
+    for (const word of words) {
+      const test = current ? current + ' ' + word : word;
+      if (ctx.measureText(test).width > maxWidth && current) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = test;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  // ── DOWNLOAD ──
+  async function downloadCard() {
+    showToast('Rendering card…');
+    try {
+      const canvas = await renderCardToCanvas();
+      lastCanvasDataURL = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      const safeName = (document.getElementById('nameInput').value.trim() || 'birthday').replace(/\s+/g,'_');
+      link.download = `birthday_card_${safeName}.png`;
+      link.href = lastCanvasDataURL;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Image saved! 🎉 Share it anywhere!');
+    } catch(e) {
+      console.error(e);
+      showToast('Error saving — please try again');
+    }
+  }
+
+  // ── WHATSAPP / SHARE ──
+  async function shareWhatsApp() {
+    showToast('Preparing card…');
+    try {
+      const canvas = await renderCardToCanvas();
+      lastCanvasDataURL = canvas.toDataURL('image/png');
+      const name = document.getElementById('nameInput').value.trim() || 'someone special';
+      const msg = document.getElementById('msgInput').value.trim();
+      const waText = `🎂 Happy Birthday ${name}! 🎊\n\n${msg || 'Wishing you a wonderful day!'}\n\n🎈🎁🥂`;
+
+      // Try native Web Share API (works on mobile Chrome/Safari)
+      canvas.toBlob(async (blob) => {
+        const file = new File([blob], 'birthday_card.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: `Happy Birthday ${name}!`, text: waText });
+            showToast('Shared successfully! 🎊');
+            return;
+          } catch(shareErr) {
+            if (shareErr.name !== 'AbortError') showShareModal(lastCanvasDataURL, waText);
+          }
+        } else {
+          showShareModal(lastCanvasDataURL, waText);
+        }
+      }, 'image/png');
+    } catch(e) {
+      console.error(e);
+      showToast('Error — please try Save Image instead');
+    }
+  }
+
+  // ── SHARE MODAL ──
+  function showShareModal(dataURL, waText) {
+    document.getElementById('modalCardImg').src = dataURL;
+    const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+    document.getElementById('modalInstructions').textContent = isMobile
+      ? 'Press & hold the image above to save it, then open WhatsApp and send it as a photo.'
+      : 'Click "Save Image" to download the card, then attach it in WhatsApp Web or Desktop.';
+    const modal = document.getElementById('shareModal');
+    modal.style.display = 'flex';
+
+    // Download button inside modal
+    document.getElementById('modalDownloadBtn').onclick = () => {
+      const link = document.createElement('a');
+      const safeName = (document.getElementById('nameInput').value.trim() || 'birthday').replace(/\s+/g,'_');
+      link.download = `birthday_card_${safeName}.png`;
+      link.href = dataURL;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Saved! Now attach in WhatsApp 💛');
+    };
+
+    // Open WhatsApp button
+    document.getElementById('modalWhatsAppBtn').onclick = () => {
+      const encoded = encodeURIComponent(waText);
+      window.open(`https://wa.me/?text=${encoded}`, '_blank');
+    };
+  }
+
+  function closeModal() {
+    document.getElementById('shareModal').style.display = 'none';
+  }
+  // Close modal on backdrop click
+  document.getElementById('shareModal').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('shareModal')) closeModal();
+  });
+
+  // ── COPY TEXT ──
+  function copyLink() {
+    const name = document.getElementById('nameInput').value.trim() || '';
+    const msg = document.getElementById('msgInput').value.trim();
+    const text = `🎂 Happy Birthday ${name}! 🎊\n\n${msg}\n\n🎈🎁🥂`;
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('Message copied! Paste in any app 📋');
+    }).catch(() => {
+      showToast('Copy not supported — use Save Image');
+    });
+  }
+
+  // ── TOAST ──
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── Live preview on typing ──
+  document.getElementById('nameInput').addEventListener('input', () => {
+    const val = document.getElementById('nameInput').value.trim();
+    document.getElementById('cardName').textContent = val || 'Your Name Here';
+  });
+  document.getElementById('msgInput').addEventListener('input', () => {
+    const val = document.getElementById('msgInput').value.trim();
+    document.getElementById('cardMessage').textContent = val || 'Your birthday message will appear here.';
+  });
+</script>
+</body>
+</html>
